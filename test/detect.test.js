@@ -11315,4 +11315,8 @@ test("transition-all reads the Tailwind arbitrary class transition-[all] (issue 
   assert.deepStrictEqual(lines('<div className="transition-[opacity,transform]" />\n'), []);
   assert.deepStrictEqual(lines('<div className="transition-[color]" />\n'), []);
   assert.deepStrictEqual(lines('<div className="transition-[all-sorts]" />\n'), []);
+  // Tailwind reads `_` as a space, so `color,_all` is still a list holding `all`.
+  assert.deepStrictEqual(lines('<div className="transition-[color,_all]" />\n'), [1]);
+  // A longer custom class that only ends in the utility name is not the utility.
+  assert.deepStrictEqual(lines('<div className="my-transition-[all]" />\n'), []);
 });
