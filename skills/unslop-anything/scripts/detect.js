@@ -4668,11 +4668,17 @@ const rules = [
       // MUI's `theme.transitions.create(...)` defaults to `["all"]` when called
       // with no properties, and also animates everything when passed `"all"` or
       // an array containing `"all"` (#650).
-      // Tailwind's arbitrary class `transition-[all]`, alone or in a list, where `_`
-      // after a comma is a space (`transition-[color,_all]`). A longer custom class
-      // such as `my-transition-[all]` is not the utility (#978).
-      const first = matches(/\btransition-all\b|(?<![\w-])transition-\[(?:[^[\]\s,]{1,100},_?){0,20}all(?:,_?[^[\]\s,]{1,100}){0,20}\]|transition(?:-property|Property)?\s*(?:=["'`]|:\s*["'`]?)[^;{}"'`<>]{0,1000}?(?<![\w-])all(?![\w-])|(?<![\w-])transition:\s*["'`]?\s*(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)\s+)*\d*\.?\d+m?s\b(?:\s+(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)|\d*\.?\d+m?s\b))*\s*(?=[,;}"'`\n]|$)|\btransitions\s*\.\s*create\s*\(\s*(?:\)|(["'`])all\1(?=\s*[,)])|\[(?:[^\]]{0,500}?,)?\s*(["'`])all\2(?=\s*[,\]])[^\]]{0,500}?\](?=\s*[,)]))/, code).next();
-      return first.done ? [] : [first.value.index];
+      const first = matches(/\btransition-all\b|transition(?:-property|Property)?\s*(?:=["'`]|:\s*["'`]?)[^;{}"'`<>]{0,1000}?(?<![\w-])all(?![\w-])|(?<![\w-])transition:\s*["'`]?\s*(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)\s+)*\d*\.?\d+m?s\b(?:\s+(?:(?:ease(?:-in-out|-in|-out)?|linear(?:\([^)]*\))?|step-start|step-end|(?:cubic-bezier|steps)\([^)]*\)|allow-discrete|normal)|\d*\.?\d+m?s\b))*\s*(?=[,;}"'`\n]|$)|\btransitions\s*\.\s*create\s*\(\s*(?:\)|(["'`])all\1(?=\s*[,)])|\[(?:[^\]]{0,500}?,)?\s*(["'`])all\2(?=\s*[,\]])[^\]]{0,500}?\](?=\s*[,)]))/, code).next();
+      // Tailwind's arbitrary class `transition-[...]` (#978): a whole class token
+      // (not `my-transition-[all]` or `transition-[all]-x`) whose comma list holds
+      // `all`, with `_` read as a space (`transition-[color,_all]`). The value is
+      // split in code, not by the regex, so a long or unclosed list stays linear.
+      let arbitrary = -1;
+      for (const m of matches(/(?<![\w-])transition-\[([^[\]\s"'`<>]{1,2000})\](?![\w[-])/, code)) {
+        if (m[1].split(",").some((item) => item.replace(/^_+|_+$/g, "") === "all")) { arbitrary = m.index; break; }
+      }
+      const hits = [first.done ? -1 : first.value.index, arbitrary].filter((i) => i !== -1);
+      return hits.length ? [Math.min(...hits)] : [];
     },
   },
   {
