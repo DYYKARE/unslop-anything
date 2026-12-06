@@ -11303,3 +11303,16 @@ test("tracked-caps-label reads a Tailwind @apply eyebrow in a stylesheet", () =>
   assert.deepStrictEqual(lines(".fields thead th {\n  @apply uppercase tracking-wide;\n}\n"), []);
 });
 
+
+test("transition-all reads the Tailwind arbitrary class transition-[all] (issue #978)", () => {
+  const lines = (src, file = "a.tsx") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "transition-all").map((f) => f.line);
+  assert.deepStrictEqual(lines('<div className="transition-[all] duration-200" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="hover:transition-[all]" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div className="transition-[opacity,all]" />\n'), [1]);
+  assert.deepStrictEqual(lines('<div class="transition-[all]"></div>\n', "a.html"), [1]);
+  assert.deepStrictEqual(lines(".a {\n  @apply transition-[all] duration-300;\n}\n", "app.css"), [2]);
+  // Named properties, and a name that only starts with `all`, stay quiet.
+  assert.deepStrictEqual(lines('<div className="transition-[opacity,transform]" />\n'), []);
+  assert.deepStrictEqual(lines('<div className="transition-[color]" />\n'), []);
+  assert.deepStrictEqual(lines('<div className="transition-[all-sorts]" />\n'), []);
+});
