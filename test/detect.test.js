@@ -11324,6 +11324,7 @@ test("transition-all reads the Tailwind arbitrary class transition-[all] (issue 
   assert.deepStrictEqual(lines('<div className="transition-[all_,opacity]" />\n'), [1]);
   assert.deepStrictEqual(lines('<div className="transition-[opacity,_all,_transform]" />\n'), [1]);
   assert.deepStrictEqual(lines(`<div className="transition-[${Array(21).fill("opacity").join(",")},all]" />\n`), [1]);
+  assert.deepStrictEqual(lines(`<div className="transition-[${Array(250).fill("opacity").join(",")},all]" />\n`), [1]);
   // The first finding is still the earliest one, whichever form it takes.
   assert.deepStrictEqual(lines('<a className="transition-[all]" />\n<b className="transition-all" />\n'), [1]);
 });

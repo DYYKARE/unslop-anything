@@ -178,6 +178,7 @@ const hostile = [
   ["transition-all", "js", repeat("transition-[a,", 400000)],
   ["transition-all", "js", "transition-[" + repeat("a,_", 400000) + "no"],
   ["transition-all", "js", repeat("transition-[a" + "_".repeat(1900) + "b] ", 950000)],
+  ["transition-all", "js", "transition-[" + repeat("opacity,", 900000) + "no"],
   ["default-lucide", "js", repeat("<svg ", 100000)],
   ["default-lucide", "js", repeat('<svg "', 200000)],
   ["default-lucide", "js", repeat('<path d="M0 0" />\n', 2000000)],

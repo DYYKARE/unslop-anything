@@ -4674,7 +4674,7 @@ const rules = [
       // `all`, with `_` read as a space (`transition-[color,_all]`). The value is
       // split in code, not by the regex, so a long or unclosed list stays linear.
       let arbitrary = -1;
-      for (const m of matches(/(?<![\w-])transition-\[([^[\]\s"'`<>]{1,2000})\](?![\w[-])/, code)) {
+      for (const m of matches(/(?<![\w-])transition-\[([^[\]\s"'`<>]+)\](?![\w[-])/, code)) {
         if (m[1].split(",").some((item) => /^_*all_*$/.test(item))) { arbitrary = m.index; break; }
       }
       const hits = [first.done ? -1 : first.value.index, arbitrary].filter((i) => i !== -1);
