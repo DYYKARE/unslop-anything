@@ -11865,4 +11865,10 @@ test("img-no-alt reads Chakra UI's <Avatar name> as the image's alt (issue #1147
   // name only counts on <Avatar> itself: a plain <img name> still needs alt.
   assert.deepStrictEqual(lines('<img name="hero" src="/a.png" />\n'), [1]);
   assert.deepStrictEqual(lines('<AvatarImage name="Ada" src="/a.png" />\n'), [1]);
+  // A blank brace string, name inside another attribute, and MUI's Avatar (it passes alt, not name) still report.
+  assert.deepStrictEqual(lines('<Avatar name={" "} src="/a.png" />\n'), [1]);
+  assert.deepStrictEqual(lines(`<Avatar src="/a.png" title='profile name="Ada"' />\n`), [1]);
+  assert.deepStrictEqual(lines('import { Avatar } from "@mui/material";\n<Avatar name="Ada" src="/a.png" />\n'), [2]);
+  assert.deepStrictEqual(lines('import Avatar from "@mui/material/Avatar";\n<Avatar name="Ada" src="/a.png" />\n'), [2]);
+  assert.deepStrictEqual(lines('import { Avatar } from "@chakra-ui/react";\n<Avatar name="Ada" src="/a.png" />\n'), []);
 });

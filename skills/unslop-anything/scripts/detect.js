@@ -1187,6 +1187,22 @@ function isOwnTagAttribute(text, from, index) {
 
 // isOwnTagAttribute for one tag and rising indexes: each call carries on from
 // where the last one stopped, so the tag is read once however many are asked.
+// Chakra UI's <Avatar name="..." src="..."> renders name as its image's alt (issue #1147).
+// Only the tag's own non-blank name counts (not text inside another attribute), and not on
+// an Avatar imported from MUI, which passes alt, not name, to its image.
+function avatarName(tag, code) {
+  if (!/^<Avatar(?=[\s/>])/.test(tag)) return false;
+  if (/\bimport\s+(?:Avatar\b|\{[^}]*\bAvatar\b[^}]*\})[^;]*?\bfrom\s*["']@(?:mui|material-ui)\//.test(code)) return false;
+  const own = ownTagAttributeScanner(tag, "<Avatar".length);
+  for (const m of matches(/(?<=\s)name\s*=\s*(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/, tag)) {
+    if (!own(m.index)) continue;
+    if (m[3] === undefined) return /\S/.test(m[1] ?? m[2]);
+    const expression = m[3].trim();
+    return expression !== "" && !/^(?:undefined|null|(["'`])\s*\1)$/.test(expression);
+  }
+  return false;
+}
+
 function ownTagAttributeScanner(text, from) {
   let depth = 0;
   let quote = null;
@@ -5999,9 +6015,7 @@ const rules = [
           || (stack === "web" && /(?<![\w:-])v-bind\s*=\s*(?:"\s*[^\s"{][^"]*"|'\s*[^\s'{][^']*')/.test(tag))
           || (stack === "web" && /\s:?alt(?=[\s/>]|$)/.test(stripped))
           || (rnSource && /\saccessibilityLabel\s*=/.test(tag))
-          // Chakra UI's <Avatar name="..." src="..."> renders name as its image's alt (issue #1147).
-          || (/^<Avatar(?=[\s/>])/.test(tag)
-            && /(?<=\s)name\s*=\s*(?:"[^"]*[^"\s][^"]*"|'[^']*[^'\s][^']*'|\{(?!\s*(?:undefined|null|""|''|``)\s*\})\s*[^\s}][^}]*\})/.test(tag));
+          || avatarName(tag, code);
         // role="presentation" or role="none" is explicitly decorative (axe
         // image-alt agrees). Leading whitespace keeps data-role and a role=
         // buried inside another attribute value from counting; the value must
