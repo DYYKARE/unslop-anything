@@ -70,6 +70,11 @@ test("accent-word reads an accent class from a CSS module (issue #1152)", () => 
   // A module class that is not a color word, or a member of something that is not a module, stays quiet.
   assert.deepStrictEqual(linesFor("accent-word", h1("<span className={styles.nowrap}>"), "Hero.tsx"), []);
   assert.deepStrictEqual(linesFor("accent-word", h1("<span className={theme.accent}>"), "Hero.tsx"), []);
+  // Static classes next to a module member are kept.
+  assert.deepStrictEqual(linesFor("accent-word", '<template>\n  <h1>Ship <span class="text-accent" :class="$style.nowrap">faster</span> today</h1>\n</template>\n', "Hero.vue"), [2]);
+  // Only the tag's own className / :class counts.
+  assert.deepStrictEqual(linesFor("accent-word", h1("<span data-className={styles.accent}>"), "Hero.tsx"), []);
+  assert.deepStrictEqual(linesFor("accent-word", '<template>\n  <h1>Ship <span title="x :class=\'$style.accent\'">faster</span> today</h1>\n</template>\n', "Hero.vue"), []);
 });
 
 test("accent-word reads a Tailwind arbitrary color that is not hex (issue #1028)", () => {

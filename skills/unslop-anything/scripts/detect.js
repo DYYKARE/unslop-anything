@@ -6705,8 +6705,13 @@ const rules = [
           const classes = /(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`]*)["'`]\s*\})/.exec(attrs);
           // A CSS module member names the same class: className={styles.accent},
           // className={styles["accent"]} or Vue's :class="$style.accent" (issue #1152).
-          const moduleClass = /(?:className\s*=\s*\{|:class\s*=\s*["'])\s*(?:\$style|\w*[sS]tyles|classes|css|cls|s)\s*(?:\.\s*([\w$]+)|\[\s*["'`]([\w-]+)["'`]\s*\])\s*(?:\}|["'])/.exec(attrs);
-          const classText = moduleClass ? moduleClass[1] ?? moduleClass[2] : classes ? classes[1] ?? classes[2] ?? classes[3] : "";
+          // Only the tag's own className / :class attribute counts, not data-className or
+          // text inside another attribute, and static classes are kept next to the member.
+          const ownAttr = ownTagAttributeScanner(attrs, 0);
+          const moduleClass = [...matches(/(?<=\s)(?:className\s*=\s*\{|:class\s*=\s*["'])\s*(?:\$style|\w*[sS]tyles|classes|css|cls|s)\s*(?:\.\s*([\w$]+)|\[\s*["'`]([\w-]+)["'`]\s*\])\s*(?:\}|["'])/, attrs)]
+            .find((m) => ownAttr(m.index));
+          const staticClass = classes ? classes[1] ?? classes[2] ?? classes[3] : "";
+          const classText = moduleClass ? `${staticClass} ${moduleClass[1] ?? moduleClass[2]}` : staticClass;
           const styled = /\bstyle\s*=\s*(?:["'][^"']*\bcolor\s*:|\{\{[^}]*\bcolor\s*:)/i.test(attrs);
           if (lower === "em" || lower === "i" || lower === "mark" || lower === "u" || styled || colorClass.test(` ${classText}`)) accents.push(c);
         }
