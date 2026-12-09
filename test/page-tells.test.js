@@ -134,6 +134,14 @@ test("template-punctuation reads an arrow glued with &nbsp;, &#160; or &#xa0; (i
   // No label: the letters of nbsp or rarr are not a label.
   assert.deepStrictEqual(lines('<a href="/next" aria-label="Next page">&nbsp;&rarr;</a>\n'), []);
   assert.deepStrictEqual(lines('<a href="/next" aria-label="Next page">&#160;&rarr;</a>\n'), []);
+  assert.deepStrictEqual(lines('<a href="/next" aria-label="Next page">&nbsp;&nbsp;&rarr;</a>\n'), []);
+  // A label written as character references still reports.
+  assert.deepStrictEqual(lines('<a href="/">&#x4E2D;&#x6587; &rarr;</a>\n'), [1]);
+  assert.deepStrictEqual(lines('<a href="/">&Eacute;tudes&nbsp;&rarr;</a>\n'), [1]);
+  // A long run of letters is scanned in linear time.
+  const start = Date.now();
+  lines(`<p data-hash="${"a".repeat(200000)}">x</p>\n`);
+  assert.ok(Date.now() - start < 2000);
   // An arrow in the middle of a sentence is not at the end of the label.
   assert.deepStrictEqual(lines("<p>Lisbon&nbsp;→ Porto in three hours</p>\n"), []);
 });
