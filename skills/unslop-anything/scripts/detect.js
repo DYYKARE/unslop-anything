@@ -2075,7 +2075,9 @@ function hasGradientBindingAt(code, variable, index) {
 // A closed call leaves any following UI copy visible to the rule.
 // Issue #640: println and Swift's fatalError family never reach the user. A bare
 // error() throws only in Kotlin and a bare log() logs only in Dart; in JS both can be UI.
+// Swift's older os_log(...) function logs too, with or without a log type first (issue #1137).
 const STACK_LOG_CALLS = {
+  swift: /(?<![\w$.])os_log\s*$/,
   kotlin: /(?<![\w$.])error\s*$/,
   dart: /(?<![\w$.])(?:developer\.)?log\s*$/,
 };

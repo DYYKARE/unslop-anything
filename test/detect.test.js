@@ -894,6 +894,21 @@ test("emoji pickers are not icon findings, labeled emoji are", () => {
   assert.deepStrictEqual(scanSource("<Text>🚀 Fast</Text>", "a.tsx").map((f) => f.rule), ["emoji-icon"]);
 });
 
+test("emoji-icon ignores emoji in Swift's os_log messages (issue #1137)", () => {
+  const lines = (src) => scanSource(src, "Store.swift", { kind: "mobile" }).filter((f) => f.rule === "emoji-icon").map((f) => f.line);
+  // The issue's repro: os_log is a log call, with or without a log type first.
+  assert.deepStrictEqual(lines('import os\nos_log("✅ Saved profile")\n'), []);
+  assert.deepStrictEqual(lines('import os\nos_log(.error, "❌ Upload failed")\n'), []);
+  assert.deepStrictEqual(lines('import os\nos_log("%{public}@ ✅ saved", log: .default, type: .info, name)\n'), []);
+  assert.deepStrictEqual(lines('import os\nos_log(\n  .debug,\n  "🚀 Upload started"\n)\n'), []);
+  // NSLog and Logger stay quiet as before, and UI copy after a closed os_log still reports.
+  assert.deepStrictEqual(lines('import os\nNSLog("✅ Saved profile")\nlogger.info("✅ Saved profile")\n'), []);
+  assert.deepStrictEqual(lines('import SwiftUI\nos_log("✅ Saved"); Text("🚀 Fast")\n'), [2]);
+  assert.deepStrictEqual(lines('import SwiftUI\nText("🚀 Fast")\n'), [2]);
+  // A function that only ends in os_log is not the log call.
+  assert.deepStrictEqual(lines('import SwiftUI\nshow_os_log("🚀 Fast")\n'), [2]);
+});
+
 test("emoji-icon ignores native logs while still reporting UI copy (issue #636)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" })
     .filter((f) => f.rule === "emoji-icon").map((f) => f.line);
