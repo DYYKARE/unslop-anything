@@ -152,6 +152,22 @@ test("safe-area-off flags .ignoresSafeArea(edges: .vertical) and [.top, .bottom]
   }
 });
 
+test("safe-area-off reads a background view named with a capital B (issue #1142)", () => {
+  const lines = (receiver) => scanSource(`ZStack {\n  ${receiver}\n    .ignoresSafeArea()\n  Content()\n}\n`, "Home.swift", { kind: "mobile" })
+    .filter((f) => f.rule === "safe-area-off").map((f) => f.line);
+  // The issue's repro: a custom background type is the same full-bleed background.
+  for (const receiver of ["BackgroundView()", "AppBackground()", "Theme.Background", "BackgroundView(style: .dark)", "backgroundLayer()", "Theme.background"]) {
+    assert.deepStrictEqual(lines(receiver), [], receiver);
+  }
+  // Content still reports, and so does a container.
+  assert.deepStrictEqual(lines("ContentView()"), [3]);
+  assert.deepStrictEqual(scanSource("VStack {\n  Text(\"Hi\")\n}\n.ignoresSafeArea()\n", "Home.swift", { kind: "mobile" })
+    .filter((f) => f.rule === "safe-area-off").map((f) => f.line), [4]);
+  // On one line too.
+  assert.deepStrictEqual(scanSource("BackgroundView().ignoresSafeArea()\n", "Home.swift", { kind: "mobile" })
+    .filter((f) => f.rule === "safe-area-off"), []);
+});
+
 test("safe-area-off skips multi-line background receivers without hiding container views", () => {
   const lines = (src) => scanSource(src, "a.swift").filter((f) => f.rule === "safe-area-off").map((f) => f.line);
   const quiet = [

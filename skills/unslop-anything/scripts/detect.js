@@ -2575,7 +2575,8 @@ function isBackgroundSafeArea(code, index) {
         i = dot - 1;
         continue;
       }
-      return /background|Gradient/.test(name);
+      // A background type starts with a capital: BackgroundView(), AppBackground() (issue #1142).
+      return /[bB]ackground|Gradient/.test(name);
     }
     if (code[i] === "}") {
       const open = matchOpenBackward(code, i, "{", "}");
@@ -2604,7 +2605,7 @@ function isBackgroundSafeArea(code, index) {
         let start = cur;
         while (start >= 0 && /\w/.test(code[start])) start--;
         const name = code.slice(start + 1, cur + 1);
-        if (BG_CONSTRUCTOR.test(name) || /background|Gradient/.test(name)) return true;
+        if (BG_CONSTRUCTOR.test(name) || /[bB]ackground|Gradient/.test(name)) return true;
         let dot = start;
         while (dot >= 0 && /\s/.test(code[dot])) dot--;
         if (dot < 0 || code[dot] !== ".") break;
