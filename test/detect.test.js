@@ -5253,6 +5253,25 @@ test("hover-scale flags Motion whileHover translateY and quoted negative lengths
   }
 });
 
+test("hover-scale reads Motion for Vue's bound :whileHover (issue #1145)", () => {
+  const lines = (src, file = "PlanCard.vue") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "hover-scale").map((f) => f.line);
+  const card = (attr, tag = "motion.div") => `<template>\n  <${tag} ${attr} class="card">Pro plan</${tag}>\n</template>\n`;
+  // The issue's repro: grow or lift on hover, bound Vue style.
+  assert.deepStrictEqual(lines(card(':whileHover="{ scale: 1.05 }"')), [2]);
+  assert.deepStrictEqual(lines(card(':while-hover="{ y: -4 }"')), [2]);
+  assert.deepStrictEqual(lines(card('v-bind:whileHover="{ translateY: -2, transition: { duration: 0.2 } }"')), [2]);
+  assert.deepStrictEqual(lines(card(":whileHover='{ scale: 1.02 }'", "m.li")), [2]);
+  // A press, a 1% grow, a drop, and the same text in another attribute stay quiet.
+  assert.deepStrictEqual(lines(card(':whileHover="{ scale: 0.98 }"')), []);
+  assert.deepStrictEqual(lines(card(':whileHover="{ scale: 1.01 }"')), []);
+  assert.deepStrictEqual(lines(card(':whileHover="{ y: 4 }"')), []);
+  assert.deepStrictEqual(lines(card('title=":whileHover={ scale: 1.05 }"')), []);
+  // On a component that is not motion-v, the attribute is someone else's prop.
+  assert.deepStrictEqual(lines(card(':whileHover="{ scale: 1.05 }"', "PlanTile")), []);
+  // The JSX form still reports once.
+  assert.deepStrictEqual(lines('<motion.div whileHover={{ scale: 1.05 }} className="card">Pro plan</motion.div>\n', "PlanCard.tsx"), [1]);
+});
+
 test("hover-scale reads Vue v-motion hovered scale and lift (issue #751)", () => {
   const linesFor = (src) =>
     scanSource(`<template>\n${src}\n</template>\n`, "Card.vue", { kind: "web" })

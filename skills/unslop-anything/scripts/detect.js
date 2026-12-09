@@ -5115,7 +5115,9 @@ const rules = [
       // Vue's @vueuse/motion (#751): only a bound hovered object on the same
       // element as v-motion counts. Read its top-level properties, not a
       // nested transition or text inside another attribute.
-      if (stack !== "web" || !code.includes("v-motion")) return hits;
+      // Motion for Vue (motion-v, #1145): a bound :whileHover / :while-hover object on a
+      // <motion.*> or <m.*> component, read the same way.
+      if (stack !== "web" || !(code.includes("v-motion") || /<m(?:otion)?\.[\w-]/.test(code))) return hits;
       const budget = { spent: 0 };
       let previousEnd = -1;
       for (const m of matches(/<[A-Za-z][\w:.-]*(?=[\s/>])/, code)) {
@@ -5125,11 +5127,15 @@ const rules = [
         if (end === -1 || budget.spent > SCAN_BUDGET) break;
         previousEnd = end;
         const tag = code.slice(m.index, end);
-        if (!tag.includes("v-motion") || !tag.includes("hovered")) continue;
+        const motionComponent = /^<m(?:otion)?\.[\w-]+$/.test(m[0]);
+        if (!(tag.includes("v-motion") && tag.includes("hovered")) && !(motionComponent && /while-?[hH]over/.test(tag))) continue;
         const own = ownTagAttributeScanner(tag, m[0].length);
-        let motion = false;
+        let motion = motionComponent;
         let hovered;
-        for (const attr of matches(/(?<=\s)(v-motion)(?=[\s=/>]|$)|(?<=\s)(?::|v-bind:)hovered\s*=\s*(?:"([^"]*)"|'([^']*)')/, tag)) {
+        const hoverAttr = motionComponent
+          ? /(?<=\s)(v-motion)(?=[\s=/>]|$)|(?<=\s)(?::|v-bind:)(?:whileHover|while-hover)\s*=\s*(?:"([^"]*)"|'([^']*)')/
+          : /(?<=\s)(v-motion)(?=[\s=/>]|$)|(?<=\s)(?::|v-bind:)hovered\s*=\s*(?:"([^"]*)"|'([^']*)')/;
+        for (const attr of matches(hoverAttr, tag)) {
           if (!own(attr.index)) continue;
           if (attr[1]) motion = true;
           else hovered = attr;
