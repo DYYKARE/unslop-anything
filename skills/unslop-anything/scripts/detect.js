@@ -3175,7 +3175,12 @@ const rules = [
       const hits = [];
       // A color's .gradient property fills text too: .foregroundStyle(.blue.gradient) (#788).
       const re = /<MaskedView|\bShaderMask\s*\(|\.foregroundStyle\(\s*(?:LinearGradient|\.linearGradient)|\.foregroundStyle\([^)]*Gradient|\.foregroundStyle\((?:[^()]|\([^()]*\))*?\.gradient\b|background-clip:\s*text|-webkit-background-clip:\s*text|(?<![\w$-])["']?(?:WebkitBackgroundClip|backgroundClip|-webkit-background-clip)["']?\s*:\s*["'`]text["'`]|\bbg-clip-text\b|\bforeground\s*:\s*\(?\s*Paint\(\s*\)(?:\s*\.\.(?!shader\b)\w+\s*=(?:[ \t]*\r?\n\s*(?=\S))?(?:[^;\n(),.\s]|[ \t]+(?!\s|\.\.)|\.(?!\.))*?(?:\((?:[^()]|\([^()]*\))*\)(?:[^;\n(),.\s]|[ \t]+(?!\s|\.\.)|\.(?!\.))*?)*?)*?\s*\.\.shader\s*=\s*\(?\s*(?:const\s+)?(?:\w+\.)?(?:(?:Linear|Radial|Sweep)Gradient\b|Gradient\.(?:linear|radial|sweep)\b)/;
-      for (const m of matches(re, code)) hits.push(m.index);
+      for (const m of matches(re, code)) {
+        // background-clip: text inside an @supports condition is a feature test, not a declaration:
+        // the gradient inside the block reports on its own line (issue #1136), as glass-everywhere does.
+        if (/background-clip/.test(m[0]) && /@supports\b[^{};]*$/.test(code.slice(Math.max(0, m.index - 300), m.index))) continue;
+        hits.push(m.index);
+      }
       // Issue #558: a gradient masked by text fills the text with the gradient.
       const maskBudget = { spent: 0 };
       for (const m of matches(/\b(?:LinearGradient|RadialGradient|AngularGradient|EllipticalGradient)\s*\(/, code)) {

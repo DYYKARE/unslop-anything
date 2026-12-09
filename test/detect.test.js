@@ -2362,6 +2362,20 @@ test("gradient-text respects a shadowed brush within and after its block", () =>
   assert.deepStrictEqual(scanSource(source, "Hero.kt", { kind: "mobile" }).map((f) => f.line), [7]);
 });
 
+test("gradient-text skips background-clip: text in an @supports condition (issue #1136)", () => {
+  const lines = (src, file = "hero.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "gradient-text").map((f) => f.line);
+  // The issue's repro: only the real declaration inside the block reports.
+  assert.deepStrictEqual(lines("@supports (background-clip: text) {\n  .title { background-image: linear-gradient(90deg, #0ea5e9, #10b981); background-clip: text; color: transparent; }\n}\n"), [2]);
+  assert.deepStrictEqual(lines("@supports (-webkit-background-clip: text) or (background-clip: text) {\n  .title { -webkit-background-clip: text; }\n}\n"), [2]);
+  assert.deepStrictEqual(lines("@supports (display: grid) and\n  (background-clip: text) {\n  .title { background-clip: text; }\n}\n"), [3]);
+  // A solid color fallback under @supports not has no gradient text at all.
+  assert.deepStrictEqual(lines("@supports not ((-webkit-background-clip: text) or (background-clip: text)) {\n  .title { color: #0ea5e9; }\n}\n"), []);
+  // Outside a condition it still reports, including in a block after one, and in a Vue style block.
+  assert.deepStrictEqual(lines(".title { background-image: linear-gradient(90deg, #0ea5e9, #10b981); background-clip: text; color: transparent; }\n"), [1]);
+  assert.deepStrictEqual(lines("@supports (display: grid) {\n  .grid { display: grid; }\n}\n.title { background-clip: text; }\n"), [4]);
+  assert.deepStrictEqual(lines('<template><h1 class="title">Hi</h1></template>\n<style>\n@supports (background-clip: text) {\n  .title { background-clip: text; }\n}\n</style>\n', "Hero.vue"), [4]);
+});
+
 test("gradient-text detects JavaScript background clip properties (issue #576)", () => {
   const flagged = [
     '<Typography sx={{ WebkitBackgroundClip: "text" }}>Ship faster</Typography>\n',
