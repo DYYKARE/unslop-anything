@@ -11494,6 +11494,12 @@ test("back-gesture reads Ionic Angular's routerOutlet.swipeGesture = false (issu
   assert.deepStrictEqual(lines("export class CheckoutPage {\n  private outlet = inject(IonRouterOutlet);\n  ionViewDidEnter() { this.outlet.swipeGesture = false }\n}\n"), [3]);
 });
 
+test("back-gesture reads a long run of letters in linear time (issue #1140 follow-up)", () => {
+  const start = Date.now();
+  scanSource(`<p data-hash="${"a".repeat(200000)}">x</p>\n`, "index.html", { kind: "web" });
+  assert.ok(Date.now() - start < 2000);
+});
+
 test("back-gesture reports Ionic's swipeBackEnabled: false and swipeGesture false (issue #639)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" })
     .filter((f) => f.rule === "back-gesture").map((f) => f.line);
