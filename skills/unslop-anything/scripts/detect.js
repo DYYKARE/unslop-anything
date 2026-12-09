@@ -4322,9 +4322,15 @@ const rules = [
           if (/^(?:ion-router-outlet|ion-nav|IonRouterOutlet|IonNav)$/.test(ownerTagName(code, m.index) ?? "")) hits.push(m.index);
         }
         // Ionic Angular turns it off in code on the injected outlet or nav:
-        // this.routerOutlet.swipeGesture = false (issue #1140). Only in a file that uses them.
-        if (/\b(?:IonRouterOutlet|IonNav)\b/.test(code)) {
-          for (const m of matches(/(?<=[\w$)\]]\s*(?:\?)?\.\s*)swipeGesture\s*=(?!=)\s*false(?![\w$])/, code)) hits.push(m.index);
+        // this.routerOutlet.swipeGesture = false (issue #1140). Only on a name bound to
+        // IonRouterOutlet or IonNav (a typed property or parameter, or inject(...)), only when
+        // the whole value is false, and not inside a string.
+        const ionic = [...matches(/([A-Za-z_$][\w$]*)\s*[!?]?\s*(?::\s*|=\s*inject\s*\(\s*)(?:IonRouterOutlet|IonNav)\b/, code)].map((m) => m[1]);
+        if (ionic.length) {
+          const executable = blankLiterals(code, "js");
+          const names = [...new Set(ionic)].map((n) => n.replace(/\$/g, "\\$")).join("|");
+          const assign = new RegExp(`(?<![\\w$.])(?:this\\s*\\.\\s*)?(?:${names})\\s*\\??\\.\\s*(swipeGesture\\s*=(?!=)\\s*false)\\s*(?=[;,})\\n]|$)`);
+          for (const m of matches(assign, executable)) hits.push(m.index + m[0].indexOf(m[1]));
         }
         hits.sort((a, b) => a - b);
       }

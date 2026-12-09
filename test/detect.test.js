@@ -11198,6 +11198,11 @@ test("back-gesture reads Ionic Angular's routerOutlet.swipeGesture = false (issu
   assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  ionViewDidEnter() { this.routerOutlet.swipeGesture = canSwipe; }\n}\n"), []);
   assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  check() { return this.routerOutlet.swipeGesture === false; }\n}\n"), []);
   assert.deepStrictEqual(lines("export class Gallery {\n  ngOnInit() { this.carousel.swipeGesture = false; }\n}\n", "gallery.component.ts"), []);
+  // Only the Ionic receiver counts, only a whole false, and not text inside a string.
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  ionViewDidEnter() { this.carousel.swipeGesture = false; }\n}\n"), []);
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  ionViewDidEnter() { this.routerOutlet.swipeGesture = false || true; }\n}\n"), []);
+  assert.deepStrictEqual(lines('export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  example = "this.routerOutlet.swipeGesture = false;";\n}\n'), []);
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  private outlet = inject(IonRouterOutlet);\n  ionViewDidEnter() { this.outlet.swipeGesture = false }\n}\n"), [3]);
 });
 
 test("back-gesture reports Ionic's swipeBackEnabled: false and swipeGesture false (issue #639)", () => {
