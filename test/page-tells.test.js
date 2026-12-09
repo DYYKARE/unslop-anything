@@ -57,6 +57,21 @@ test("accent-word flags one colored, italic or highlighted phrase inside a headi
   assert.deepStrictEqual(linesFor("accent-word", '<h4>Ship <span class="text-indigo-600">faster</span></h4>\n', "a.html"), []);
 });
 
+test("accent-word reads an accent class from a CSS module (issue #1152)", () => {
+  const h1 = (span) => `<h1>Ship ${span}faster</span> today</h1>\n`;
+  // The issue's repro: a module member counts like the plain class of the same name.
+  assert.deepStrictEqual(linesFor("accent-word", h1("<span className={styles.accent}>"), "Hero.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("accent-word", h1("<span className={styles.highlight}>"), "Hero.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("accent-word", h1('<span className={styles["brand"]}>'), "Hero.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("accent-word", h1("<span className={heroStyles.primary}>"), "Hero.tsx"), [1]);
+  assert.deepStrictEqual(linesFor("accent-word", '<template>\n  <h1>Ship <span :class="$style.accent">faster</span> today</h1>\n</template>\n', "Hero.vue"), [2]);
+  // The plain class still reports.
+  assert.deepStrictEqual(linesFor("accent-word", h1('<span className="accent">'), "Hero.tsx"), [1]);
+  // A module class that is not a color word, or a member of something that is not a module, stays quiet.
+  assert.deepStrictEqual(linesFor("accent-word", h1("<span className={styles.nowrap}>"), "Hero.tsx"), []);
+  assert.deepStrictEqual(linesFor("accent-word", h1("<span className={theme.accent}>"), "Hero.tsx"), []);
+});
+
 test("accent-word reads a Tailwind arbitrary color that is not hex (issue #1028)", () => {
   const heading = (cls) => `<h1>Ship <span className="${cls}">faster</span> today</h1>\n`;
   for (const cls of [

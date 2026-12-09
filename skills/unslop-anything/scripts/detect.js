@@ -6703,7 +6703,10 @@ const rules = [
           if (/\bbg-clip-text\b|\btext-transparent\b|\bsr-only\b|\bnot-italic\b/.test(attrs)) continue;
           const lower = tag.toLowerCase();
           const classes = /(?:class|className)\s*=\s*(?:"([^"]*)"|'([^']*)'|\{\s*["'`]([^"'`]*)["'`]\s*\})/.exec(attrs);
-          const classText = classes ? classes[1] ?? classes[2] ?? classes[3] : "";
+          // A CSS module member names the same class: className={styles.accent},
+          // className={styles["accent"]} or Vue's :class="$style.accent" (issue #1152).
+          const moduleClass = /(?:className\s*=\s*\{|:class\s*=\s*["'])\s*(?:\$style|\w*[sS]tyles|classes|css|cls|s)\s*(?:\.\s*([\w$]+)|\[\s*["'`]([\w-]+)["'`]\s*\])\s*(?:\}|["'])/.exec(attrs);
+          const classText = moduleClass ? moduleClass[1] ?? moduleClass[2] : classes ? classes[1] ?? classes[2] ?? classes[3] : "";
           const styled = /\bstyle\s*=\s*(?:["'][^"']*\bcolor\s*:|\{\{[^}]*\bcolor\s*:)/i.test(attrs);
           if (lower === "em" || lower === "i" || lower === "mark" || lower === "u" || styled || colorClass.test(` ${classText}`)) accents.push(c);
         }
