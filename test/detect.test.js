@@ -10695,6 +10695,13 @@ test("zoom-disabled reads the iOS gesturestart preventDefault that blocks pinch 
   assert.deepStrictEqual(lines('document.addEventListener("gesturestart", () => setPinching(true));\n'), []);
   assert.deepStrictEqual(lines('canvas.addEventListener("gesturestart", (e) => e.preventDefault());\n'), []);
   assert.deepStrictEqual(lines('document.addEventListener("touchstart", (e) => e.preventDefault());\n'), []);
+  // A named handler defined in the file is read too, and a ")" inside a regex doesn't end the call.
+  assert.deepStrictEqual(lines('function stop(e) { e.preventDefault(); }\ndocument.addEventListener("gesturestart", stop);\n'), [2]);
+  assert.deepStrictEqual(lines('const block = (e) => e.preventDefault();\nwindow.addEventListener("gesturechange", block, { passive: false });\n'), [2]);
+  assert.deepStrictEqual(lines('const watch = (e) => setPinching(true);\ndocument.addEventListener("gesturestart", watch);\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("gesturestart", e => { const re = /[)]/; e.preventDefault(); });\n'), [1]);
+  // preventDefault() written inside a string is not a call.
+  assert.deepStrictEqual(lines('document.addEventListener("gesturestart", () => console.log("event.preventDefault()"));\n'), []);
 });
 
 test("zoom-disabled reads user-scalable=false and any letter case (issue #514)", () => {
