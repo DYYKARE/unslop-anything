@@ -3711,6 +3711,9 @@ const rules = [
           backdrops.some(([start, end]) => m.index > start && m.index < end)
         ) return false;
         if (/supports-\[$|@supports\b[^{};]*$/.test(code.slice(Math.max(0, m.index - 300), m.index))) return false;
+        // backdrop-filter with no ":" after it is a property named as a value, in transition,
+        // transition-property, will-change or Tailwind's transition-[...], not a blur (issue #1135).
+        if (m[0] === "backdrop-filter" && !/^["'`]?\s*:/.test(code.slice(m.index + m[0].length, m.index + m[0].length + 20))) return false;
         if (code.slice(m.index - 8, m.index) === "-webkit-") {
           return !/(?<!-webkit-)backdrop-filter\s*:(?!\s*none\b)[^{}<]*$/.test(code.slice(0, m.index - 8));
         }

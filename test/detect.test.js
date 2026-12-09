@@ -5993,6 +5993,19 @@ test("glass-everywhere counts Tailwind backdrop-blur classes", () => {
   assert.deepStrictEqual(scanSource(withNone, "a.tsx"), []);
 });
 
+test("glass-everywhere does not count backdrop-filter named in transition or will-change (issue #1135)", () => {
+  const lines = (src, file = "a.css") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "glass-everywhere").map((f) => f.line);
+  // The issue's repro: two blur surfaces each, so all stay quiet.
+  assert.deepStrictEqual(lines(".nav { backdrop-filter: blur(8px); transition: backdrop-filter 0.2s; }\n.sheet { backdrop-filter: blur(4px); }\n"), []);
+  assert.deepStrictEqual(lines(".nav { backdrop-filter: blur(8px); will-change: backdrop-filter; }\n.sheet { backdrop-filter: blur(4px); }\n"), []);
+  assert.deepStrictEqual(lines('<nav className="backdrop-blur-md transition-[backdrop-filter]" />\n<div className="backdrop-blur-sm" />\n', "Nav.tsx"), []);
+  assert.deepStrictEqual(lines(".nav { backdrop-filter: blur(8px); transition-property: opacity, backdrop-filter; }\n.sheet { backdrop-filter: blur(4px); }\n"), []);
+  assert.deepStrictEqual(lines(".nav { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); transition: -webkit-backdrop-filter .2s, backdrop-filter .2s; }\n.sheet { backdrop-filter: blur(4px); }\n"), []);
+  // Three real surfaces still report, in CSS, a JS style key and a Tailwind arbitrary value.
+  assert.deepStrictEqual(lines(".nav { backdrop-filter: blur(8px); }\n.sheet { backdrop-filter: blur(4px); }\n.card { backdrop-filter: blur(4px); }\n"), [1]);
+  assert.deepStrictEqual(lines('<nav style={{ "backdrop-filter": "blur(8px)" }} />\n<div className="[backdrop-filter:blur(4px)]" />\n<div className="backdrop-blur" />\n', "Nav.tsx"), [1]);
+});
+
 test("glass-everywhere does not count CSS backdrop-filter: none", () => {
   // The repro from issue #321: the stylesheet turns the blur off for print.
   const quiet = [
