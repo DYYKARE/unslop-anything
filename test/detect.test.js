@@ -10681,6 +10681,22 @@ test("hover-only catches pointerenter and pointerover handlers (issue #562)", ()
   assert.deepStrictEqual(lines("<Pressable onPointerEnter={() => setShow(true)}>?</Pressable>\n", "Tip.tsx", "web"), []);
 });
 
+test("zoom-disabled reads the iOS gesturestart preventDefault that blocks pinch zoom (issue #1148)", () => {
+  const lines = (src, file = "main.js") => scanSource(src, file, { kind: "web" }).filter((f) => f.rule === "zoom-disabled").map((f) => f.line);
+  // The issue's repro: cancelling Safari's gesture events stops pinch zoom on iPhone.
+  assert.deepStrictEqual(lines('document.addEventListener("gesturestart", (e) => e.preventDefault());\n'), [1]);
+  assert.deepStrictEqual(lines('document.addEventListener("gesturechange", function (event) {\n  event.preventDefault();\n});\n'), [1]);
+  assert.deepStrictEqual(lines("window.addEventListener('gestureend', e => { e.preventDefault() }, { passive: false });\n"), [1]);
+  assert.deepStrictEqual(lines("useEffect(() => {\n  document.body.addEventListener(`gesturestart`, (e) => e.preventDefault());\n}, []);\n", "App.tsx"), [2]);
+  assert.deepStrictEqual(lines('<script>\n  document.addEventListener("gesturestart", (e) => e.preventDefault());\n</script>\n', "index.html"), [2]);
+  // The viewport form still reports.
+  assert.deepStrictEqual(lines('<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">\n', "index.html"), [1]);
+  // A listener that watches the gesture without cancelling it, or another element's gesture, stays quiet.
+  assert.deepStrictEqual(lines('document.addEventListener("gesturestart", () => setPinching(true));\n'), []);
+  assert.deepStrictEqual(lines('canvas.addEventListener("gesturestart", (e) => e.preventDefault());\n'), []);
+  assert.deepStrictEqual(lines('document.addEventListener("touchstart", (e) => e.preventDefault());\n'), []);
+});
+
 test("zoom-disabled reads user-scalable=false and any letter case (issue #514)", () => {
   // Issue #514: browsers read any user-scalable keyword but yes as no, and viewport keys and values ignore case.
   const lines = (content) =>

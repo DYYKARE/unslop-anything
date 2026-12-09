@@ -6136,13 +6136,22 @@ const rules = [
     family: "accessibility",
     severity: "noticeable",
     stacks: ["js", "web"],
-    message: "Pinch zoom disabled in the viewport settings.",
-    fix: "Remove maximum-scale and user-scalable from the viewport. If inputs zoom on focus in iOS, give them a 16px font size instead.",
+    message: "Pinch zoom disabled, in the viewport settings or by cancelling Safari's gesture events.",
+    fix: "Remove maximum-scale and user-scalable from the viewport, and don't call preventDefault() on gesturestart or gesturechange. If inputs zoom on focus in iOS, give them a 16px font size instead.",
     find({ code }) {
       // Viewport keys and values ignore case, and browsers read user-scalable=false as no (issue #514).
       const viewport = matches(/(?<![\w-])(?:user-scalable\s*=\s*(?:no|false|0(?!\d))|maximum-scale\s*=\s*1(?:\.0+)?(?![\d.e]))/i, code);
       const props = matches(/userScalable:\s*false|maximumScale:\s*1(?:\.0+)?(?![\d.])/, code);
-      return [...viewport, ...props].map((m) => m.index).sort((a, b) => a - b);
+      // Safari on iOS ignores those viewport keys, so the copied way to stop pinch zoom is to cancel
+      // its gesture events on the page: document.addEventListener("gesturestart", (e) => e.preventDefault())
+      // (issue #1148). A listener that only watches the gesture leaves zoom alone.
+      const gestures = [];
+      for (const m of matches(/(?<![\w$.])(?:document(?:\.body)?|window)\s*\.\s*addEventListener\s*\(\s*(["'`])gesture(?:start|change|end)\1\s*,/, code)) {
+        const open = code.indexOf("(", m.index + m[0].indexOf("addEventListener"));
+        const call = code.slice(open, closeOf(code, open));
+        if (/\.\s*preventDefault\s*\(/.test(call)) gestures.push(m);
+      }
+      return [...viewport, ...props, ...gestures].map((m) => m.index).sort((a, b) => a - b);
     },
   },
   {
