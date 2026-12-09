@@ -4321,6 +4321,11 @@ const rules = [
         for (const m of matches(attribute, code)) {
           if (/^(?:ion-router-outlet|ion-nav|IonRouterOutlet|IonNav)$/.test(ownerTagName(code, m.index) ?? "")) hits.push(m.index);
         }
+        // Ionic Angular turns it off in code on the injected outlet or nav:
+        // this.routerOutlet.swipeGesture = false (issue #1140). Only in a file that uses them.
+        if (/\b(?:IonRouterOutlet|IonNav)\b/.test(code)) {
+          for (const m of matches(/(?<=[\w$)\]]\s*(?:\?)?\.\s*)swipeGesture\s*=(?!=)\s*false(?![\w$])/, code)) hits.push(m.index);
+        }
         hits.sort((a, b) => a - b);
       }
       return hits;

@@ -11187,6 +11187,19 @@ test("clickable-div leaves Alpine's @click.outside and @click.away alone (issue 
   }
 });
 
+test("back-gesture reads Ionic Angular's routerOutlet.swipeGesture = false (issue #1140)", () => {
+  const lines = (src, file = "checkout.page.ts") => scanSource(src, file, { kind: "mobile" }).filter((f) => f.rule === "back-gesture").map((f) => f.line);
+  // The issue's repro: @ViewChild and constructor injection.
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  @ViewChild(IonRouterOutlet) routerOutlet: IonRouterOutlet;\n  ionViewDidEnter() { this.routerOutlet.swipeGesture = false; }\n}\n"), [3]);
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  ionViewDidEnter() { this.routerOutlet.swipeGesture = false; }\n}\n"), [3]);
+  assert.deepStrictEqual(lines("export class WizardPage {\n  constructor(private nav: IonNav) {}\n  ngOnInit() {\n    this.nav.swipeGesture = false;\n  }\n}\n"), [4]);
+  // Turning it back on, a variable, a comparison, or a file with no Ionic outlet or nav stays quiet.
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  ionViewWillLeave() { this.routerOutlet.swipeGesture = true; }\n}\n"), []);
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  ionViewDidEnter() { this.routerOutlet.swipeGesture = canSwipe; }\n}\n"), []);
+  assert.deepStrictEqual(lines("export class CheckoutPage {\n  constructor(private routerOutlet: IonRouterOutlet) {}\n  check() { return this.routerOutlet.swipeGesture === false; }\n}\n"), []);
+  assert.deepStrictEqual(lines("export class Gallery {\n  ngOnInit() { this.carousel.swipeGesture = false; }\n}\n", "gallery.component.ts"), []);
+});
+
 test("back-gesture reports Ionic's swipeBackEnabled: false and swipeGesture false (issue #639)", () => {
   const lines = (src, file) => scanSource(src, file, { kind: "mobile" })
     .filter((f) => f.rule === "back-gesture").map((f) => f.line);
