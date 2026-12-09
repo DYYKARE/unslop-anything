@@ -11850,3 +11850,19 @@ test("tracked-caps-label reads a Tailwind @apply eyebrow in a stylesheet", () =>
   assert.deepStrictEqual(lines(".fields thead th {\n  @apply uppercase tracking-wide;\n}\n"), []);
 });
 
+
+test("img-no-alt reads Chakra UI's <Avatar name> as the image's alt (issue #1147)", () => {
+  const lines = (src) => scanSource(src, "Profile.tsx", { kind: "web" }).filter((f) => f.rule === "img-no-alt").map((f) => f.line);
+  // The issue's repro: Chakra renders name as the alt of its AvatarImage.
+  assert.deepStrictEqual(lines('<Avatar name="Dan Abramov" src="https://bit.ly/dan-abramov" />\n'), []);
+  assert.deepStrictEqual(lines('<Avatar name={user.name} src={user.avatarUrl} size="sm" />\n'), []);
+  // MUI with alt stays quiet, as before.
+  assert.deepStrictEqual(lines('<Avatar src="/a.png" alt="Ada" />\n'), []);
+  // No alt and no name, or an empty name, still reports.
+  assert.deepStrictEqual(lines('<Avatar src="/a.png" />\n'), [1]);
+  assert.deepStrictEqual(lines('<Avatar name="" src="/a.png" />\n'), [1]);
+  assert.deepStrictEqual(lines('<Avatar name={undefined} src="/a.png" />\n'), [1]);
+  // name only counts on <Avatar> itself: a plain <img name> still needs alt.
+  assert.deepStrictEqual(lines('<img name="hero" src="/a.png" />\n'), [1]);
+  assert.deepStrictEqual(lines('<AvatarImage name="Ada" src="/a.png" />\n'), [1]);
+});

@@ -5998,7 +5998,10 @@ const rules = [
           // that may carry alt, like JSX `{...imageAttrs}` (#830).
           || (stack === "web" && /(?<![\w:-])v-bind\s*=\s*(?:"\s*[^\s"{][^"]*"|'\s*[^\s'{][^']*')/.test(tag))
           || (stack === "web" && /\s:?alt(?=[\s/>]|$)/.test(stripped))
-          || (rnSource && /\saccessibilityLabel\s*=/.test(tag));
+          || (rnSource && /\saccessibilityLabel\s*=/.test(tag))
+          // Chakra UI's <Avatar name="..." src="..."> renders name as its image's alt (issue #1147).
+          || (/^<Avatar(?=[\s/>])/.test(tag)
+            && /(?<=\s)name\s*=\s*(?:"[^"]*[^"\s][^"]*"|'[^']*[^'\s][^']*'|\{(?!\s*(?:undefined|null|""|''|``)\s*\})\s*[^\s}][^}]*\})/.test(tag));
         // role="presentation" or role="none" is explicitly decorative (axe
         // image-alt agrees). Leading whitespace keeps data-role and a role=
         // buried inside another attribute value from counting; the value must
