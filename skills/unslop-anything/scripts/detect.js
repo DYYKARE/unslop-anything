@@ -6772,7 +6772,10 @@ const rules = [
       const piece = `${part}{1,40}`;
       for (const m of matches(new RegExp(`(?:[\\p{L}\\p{N}]${piece}?|${expr}${part}{0,40}?)\\s${dot}\\s${piece}\\s${dot}\\s(?:[\\p{L}\\p{N}]|${expr})`, "u"), code)) hits.push(m.index);
       const arrow = "(?:\\u2192|->|&rarr;|&#8594;|&#x2192;|\\u00bb|&raquo;|\\u2197|&nearr;)";
-      for (const m of matches(new RegExp(`\\p{L}[^<>{}\\n]{0,60}?\\s${arrow}\\s*</(?:a|Link|NuxtLink|RouterLink|router-link|button|Button)\\s*>`, "u"), code)) hits.push(m.index);
+      // A non-breaking space written as a reference (&nbsp; &#160; &#xa0;) glues the arrow
+      // too, and the letters of a reference are not a label (issue #1153).
+      const space = "(?:\\s|&nbsp;|&#160;|&#[xX]0*[aA]0;)";
+      for (const m of matches(new RegExp(`(?<!&[#\\dA-Za-z]*)\\p{L}[^<>{}\\n]{0,60}?${space}${arrow}\\s*</(?:a|Link|NuxtLink|RouterLink|router-link|button|Button)\\s*>`, "u"), code)) hits.push(m.index);
       // The arrow alone in its own span after the label, like Tailwind UI's (issue #1027).
       hits.push(...trailingArrowSpans(code, stack, file, arrow));
       for (const m of matches(new RegExp(`["'\`]\\p{L}[^"'\`\\n<>]{0,40}\\s(?:\\u2192|\\u00bb)["'\`]`, "u"), code)) hits.push(m.index);

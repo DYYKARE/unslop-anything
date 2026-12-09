@@ -121,6 +121,23 @@ test("template-punctuation reads meta pieces written as expressions (issue #1101
   }
 });
 
+test("template-punctuation reads an arrow glued with &nbsp;, &#160; or &#xa0; (issue #1153)", () => {
+  const lines = (src) => linesFor("template-punctuation", src, "index.html");
+  // The issue's repro: a non-breaking space written as a reference glues the arrow too.
+  assert.deepStrictEqual(lines('<a href="/blog/launch">Read more&nbsp;&rarr;</a>\n'), [1]);
+  assert.deepStrictEqual(lines('<a href="/docs">Read the docs&nbsp;→</a>\n'), [1]);
+  assert.deepStrictEqual(lines('<button type="button">Continue&#160;&rarr;</button>\n'), [1]);
+  assert.deepStrictEqual(lines('<a href="/docs">See the guide&#xa0;&rarr;</a>\n'), [1]);
+  // A plain space and the arrow-in-a-span form still report.
+  assert.deepStrictEqual(lines('<a href="/blog/launch">Read more &rarr;</a>\n'), [1]);
+  assert.deepStrictEqual(lines('<a href="/docs">Read the docs&nbsp;<span aria-hidden="true">→</span></a>\n'), [1]);
+  // No label: the letters of nbsp or rarr are not a label.
+  assert.deepStrictEqual(lines('<a href="/next" aria-label="Next page">&nbsp;&rarr;</a>\n'), []);
+  assert.deepStrictEqual(lines('<a href="/next" aria-label="Next page">&#160;&rarr;</a>\n'), []);
+  // An arrow in the middle of a sentence is not at the end of the label.
+  assert.deepStrictEqual(lines("<p>Lisbon&nbsp;→ Porto in three hours</p>\n"), []);
+});
+
 test("placeholder-content reads literal v0 image sources but leaves fallbacks alone (issue #1031)", () => {
   const flagged = (src) => scanSource(src, "Hero.tsx", { kind: "web" }).some((f) => f.rule === "placeholder-content");
   for (const tag of ["img", "Image", "AvatarImage"]) {
