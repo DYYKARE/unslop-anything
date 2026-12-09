@@ -2219,6 +2219,24 @@ function handlerBody(code, name) {
   return end < 0 ? "" : code.slice(brace, end);
 }
 
+// Whether `index` sits in the condition of an @supports rule (any case, any length): the
+// nearest @supports before it, with no "{", "}", ";", "<" or ">" between them outside quotes.
+// The tag brackets keep prose like <p>Use @supports</p> from counting as CSS.
+function insideSupportsCondition(code, index) {
+  const at = code.slice(0, index).toLowerCase().lastIndexOf("@supports");
+  if (at < 0 || /[\w-]/.test(code[at + 9] ?? "")) return false;
+  let quote = null;
+  for (let i = at + 9; i < index; i++) {
+    const c = code[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") quote = c;
+    else if ("{};<>".includes(c)) return false;
+  }
+  return true;
+}
+
 function closeOf(text, open) {
   const end = closeIndex(text, open);
   return end < 0 ? text.length : end;
@@ -3178,7 +3196,7 @@ const rules = [
       for (const m of matches(re, code)) {
         // background-clip: text inside an @supports condition is a feature test, not a declaration:
         // the gradient inside the block reports on its own line (issue #1136), as glass-everywhere does.
-        if (/background-clip/.test(m[0]) && /@supports\b[^{};]*$/.test(code.slice(Math.max(0, m.index - 300), m.index))) continue;
+        if (/background-clip/.test(m[0]) && insideSupportsCondition(code, m.index)) continue;
         hits.push(m.index);
       }
       // Issue #558: a gradient masked by text fills the text with the gradient.

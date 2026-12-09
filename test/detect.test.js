@@ -2374,6 +2374,12 @@ test("gradient-text skips background-clip: text in an @supports condition (issue
   assert.deepStrictEqual(lines(".title { background-image: linear-gradient(90deg, #0ea5e9, #10b981); background-clip: text; color: transparent; }\n"), [1]);
   assert.deepStrictEqual(lines("@supports (display: grid) {\n  .grid { display: grid; }\n}\n.title { background-clip: text; }\n"), [4]);
   assert.deepStrictEqual(lines('<template><h1 class="title">Hi</h1></template>\n<style>\n@supports (background-clip: text) {\n  .title { background-clip: text; }\n}\n</style>\n', "Hero.vue"), [4]);
+  // Any case, any length of condition, and a ";" inside a quoted selector value.
+  assert.deepStrictEqual(lines("@SUPPORTS (background-clip: text) {\n  .title { background-clip: text; }\n}\n"), [2]);
+  assert.deepStrictEqual(lines(`@supports ${"(display: grid) and ".repeat(30)}(background-clip: text) {\n  .title { background-clip: text; }\n}\n`), [2]);
+  assert.deepStrictEqual(lines('@supports selector([data-x=";"]) and (background-clip: text) {\n  .title { background-clip: text; }\n}\n'), [2]);
+  // Prose that mentions @supports is not a condition.
+  assert.deepStrictEqual(lines('<p>Use @supports for feature detection</p>\n<h1 style="background-clip: text">Hi</h1>\n', "index.html"), [2]);
 });
 
 test("gradient-text detects JavaScript background clip properties (issue #576)", () => {
