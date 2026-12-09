@@ -907,6 +907,7 @@ test("emoji-icon ignores emoji in Swift's os_log messages (issue #1137)", () => 
   assert.deepStrictEqual(lines('import SwiftUI\nText("🚀 Fast")\n'), [2]);
   // A function that only ends in os_log is not the log call.
   assert.deepStrictEqual(lines('import SwiftUI\nshow_os_log("🚀 Fast")\n'), [2]);
+  assert.deepStrictEqual(lines('import SwiftUI\ncaféos_log("🚀 Fast")\n'), [2]);
 });
 
 test("emoji-icon ignores native logs while still reporting UI copy (issue #636)", () => {

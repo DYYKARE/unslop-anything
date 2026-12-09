@@ -2077,7 +2077,7 @@ function hasGradientBindingAt(code, variable, index) {
 // error() throws only in Kotlin and a bare log() logs only in Dart; in JS both can be UI.
 // Swift's older os_log(...) function logs too, with or without a log type first (issue #1137).
 const STACK_LOG_CALLS = {
-  swift: /(?<![\w$.])os_log\s*$/,
+  swift: /(?<![\p{L}\p{N}\p{M}_$.])os_log\s*$/u,
   kotlin: /(?<![\w$.])error\s*$/,
   dart: /(?<![\w$.])(?:developer\.)?log\s*$/,
 };
